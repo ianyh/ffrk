@@ -17,7 +17,7 @@
   <meta property="og:description" content="Final Fantasy Record Keeper soul break reference.">
   <meta name="twitter:card" content="summary">
 
-  <!-- parseRef (ids from path/query) + buildDesc/accentFor/ELEMENT_COLORS/el (shared with the cards) -->
+  <!-- parseRef (ids from path/query) + buildDesc/ELEMENT_COLORS/el (shared with the card) -->
   <script src="/static/sb-ids.js"></script>
   <script src="/card/card.js"></script>
 </head>
@@ -36,10 +36,10 @@
     const $missing = document.getElementById('missing');
     const $details = document.getElementById('details');
 
-    // Build one detail block, reusing the card renderers from /card/card.js.
+    // One soul break's block: the header, its elements, then its full description
+    // (buildDesc, from card.js).
     function renderDetail(item) {
       const detail = el('div', 'sb-detail');
-      detail.style.setProperty('--accent', accentFor(item.type));
 
       const img = el('img');
       img.src = item.image_url;
@@ -55,24 +55,31 @@
       headtext.append(title, el('div', 'sb-name', item.name));
       if (item.name_jp) headtext.append(el('div', 'sb-name-jp', item.name_jp));
 
-      const chips = el('div', 'sb-chips');
-      if (item.type) chips.append(el('span', 'sb-chip type', item.type));
-      if (item.target) chips.append(el('span', 'sb-chip', item.target));
-      if (item.lensable) chips.append(el('span', 'sb-chip', 'Lensable'));
-      for (const e of (item.elements || [])) {
-        const c = el('span', 'sb-chip el', e);
-        c.style.background = ELEMENT_COLORS[e] || ELEMENT_COLORS.NE;
-        chips.append(c);
-      }
-      headtext.append(chips);
+      // type and target as a line of text, as on the card ("PHY, single enemy")
+      const facts = [item.type, item.target && item.target.charAt(0).toLowerCase() + item.target.slice(1)]
+        .filter(Boolean).join(', ') + (item.lensable ? ' · Lensable' : '');
+      if (facts) headtext.append(el('div', 'sb-facts', facts));
 
       const header = el('div', 'sb-header');
       header.append(icon, headtext);
 
-      const body = el('div', 'sb-body');
-      body.append(buildDesc(item.description));   // full sections, unclamped
+      // elements: a colored dot and the name each
+      const elems = el('div', 'sb-elems');
+      for (const e of (item.elements || [])) {
+        const c = el('span', 'sb-elem', e);
+        c.style.setProperty('--chip', ELEMENT_COLORS[e] || ELEMENT_COLORS.NE);
+        elems.append(c);
+      }
 
-      detail.append(header, body);
+      const body = el('div', 'sb-body');
+      const desc = buildDesc(item.description);
+      // status names without their [brackets] (the sheet's markup, not wording)
+      for (const s of desc.querySelectorAll('.status')) s.textContent = s.textContent.replace(/^\[|\]$/g, '');
+      body.append(desc);
+
+      detail.append(header);
+      if (elems.children.length) detail.append(elems);
+      detail.append(body);
       return detail;
     }
 

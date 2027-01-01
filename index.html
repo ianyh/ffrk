@@ -7,10 +7,8 @@
   <link rel="stylesheet" href="/static/theme.css">
   <link rel="stylesheet" href="/static/search.css">
 
-  <!-- buildShareUrl (the /id and /m/?ids=… share scheme) + accentFor/el (the
-       per-type accent, shared with the cards and the detail page). -->
+  <!-- buildShareUrl: the /id and /m/?ids=… share scheme -->
   <script src="/static/sb-ids.js"></script>
-  <script src="/card/card.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js" defer></script>
 </head>
 <body>
@@ -39,7 +37,7 @@
          so you can keep building a set across several searches. -->
     <ul class="results selected-list" x-show="selected.size > 0" x-cloak>
       <template x-for="item in selectedItems" :key="item.id">
-        <li class="row selected" :style="`--accent:${accentFor(item.type)}`" @click="toggle(item.id)">
+        <li class="row selected" @click="toggle(item.id)">
           <span class="row-check">✓</span>
           <span class="row-icon"><img :src="item.image_url" alt="" loading="lazy"></span>
           <span class="row-text">
@@ -60,8 +58,7 @@
 
     <ul class="results">
       <template x-for="item in shown" :key="item.id">
-        <li class="row" :class="{ selected: selected.has(item.id) }"
-            :style="`--accent:${accentFor(item.type)}`" @click="toggle(item.id)">
+        <li class="row" :class="{ selected: selected.has(item.id) }" @click="toggle(item.id)">
           <span class="row-check"><span x-show="selected.has(item.id)">✓</span></span>
           <span class="row-icon"><img :src="item.image_url" alt="" loading="lazy"></span>
           <span class="row-text">

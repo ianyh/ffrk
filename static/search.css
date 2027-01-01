@@ -1,16 +1,20 @@
-/* Search page (search/index.html). Dark theme shared with the detail page and
-   cards via /static/theme.css (linked first); this file owns the search layout.
-   The page is intentionally minimal: one live-filter box over the soul breaks,
-   rows that toggle a selection, and a sticky bar that builds the share URL. */
+/* Search page (index.html): one live-filter box over the soul breaks, rows that toggle
+   a selection, and a sticky bar that builds the share URL. Palette in theme.css
+   (linked first). Plain text on Discord's greys, like the OG card and the detail page;
+   the one color is --link, for what's interactive (focus, selection, buttons). */
+@import url("/static/fonts/fonts.css");
 :root {
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
   --link: #8b9bf5;
 }
 
 [x-cloak] { display: none !important; }
 
+/* form controls don't inherit the page's font by default */
+input, button { font-family: inherit; }
+
 body {
-  background: #0c111b;
+  background: var(--page-bg);
   color: var(--text);
   font-family: var(--font);
   line-height: 1.5;
@@ -82,7 +86,7 @@ body {
   font-size: .85rem;
   cursor: pointer;
   background: var(--link);
-  color: #0c111b;
+  color: var(--page-bg);
 }
 .share-bar button.ghost {
   background: transparent;
@@ -101,13 +105,12 @@ body {
   gap: 12px;
   padding: 10px 12px;
   background: var(--bg);
-  border: 1px solid var(--divider);
-  border-left: 4px solid var(--accent);
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
   cursor: pointer;
 }
-.row:hover { border-color: var(--accent); }
-.row.selected { box-shadow: inset 0 0 0 1px var(--accent); }
+.row:hover { border-color: var(--divider); }
+.row.selected { border-color: var(--link); }
 
 .row-check {
   flex: none;
@@ -119,30 +122,28 @@ body {
   place-items: center;
   font-size: .7rem;
   font-weight: 700;
-  color: #0c111b;
+  color: var(--page-bg);
 }
-.row.selected .row-check { background: var(--accent); border-color: var(--accent); }
+.row.selected .row-check { background: var(--link); border-color: var(--link); }
 
 .row-icon {
   flex: none;
   width: 44px;
   height: 44px;
-  border-radius: 8px;
-  background: var(--panel);
   overflow: hidden;             /* clip the scaled-up transparent margin */
   display: flex;                /* flex centers the oversized child; grid anchors it to the top */
   align-items: center;
   justify-content: center;
 }
-/* Source icons are ~64% art + ~36% transparent padding, so scale ~1.5x to fill
-   the box with the visible art; the transparent overflow is clipped (like the card). */
-.row-icon img { width: 150%; height: 150%; object-fit: contain; }
+/* Every icon is 256px with the art 165px across (64.5%), in transparent padding:
+   scaling by 155% puts the art's edge on the box's edge (as on the card). */
+.row-icon img { width: 155%; height: 155%; object-fit: contain; }
 
 .row-text { min-width: 0; flex: 1; }
 .row-title { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.row-character { color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; font-size: .95rem; }
-.row-version { background: var(--panel); font-size: .72rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
-.row-name { color: var(--text); font-size: .9rem; }
+.row-character { color: var(--text); font-weight: 700; font-size: 1.05rem; }
+.row-version { color: var(--muted); font-weight: 700; font-size: 1.05rem; }
+.row-name { color: var(--def); font-size: 1rem; margin-left: 4px; }
 .row-id { color: var(--muted); font-size: .75rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
 .row-link {

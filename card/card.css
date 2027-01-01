@@ -1,139 +1,91 @@
-/* Card-specific styles. Shared palette, reset, and bubble colors live in
-   /static/theme.css (linked first in card.html / gallery.html). */
-:root {
-  --w: 1200px;
-  --h: 630px;
-  --pad: 30px 40px;
+/* The OG card for a soul break's embed: the header (icon, character and version, name,
+   type and target, Entry attack), the elements in a row of their own, then everything
+   the soul break itself grants, by name, as a list per group ("Self: A, B, C"). No
+   definitions and no follow-ups: the embed's description (og:description) carries those.
 
-  --icon: 140px;
-  --radius: 12px;
-  --accent-bar: 10px;
-  --chip-gap: 12px;
+   card.js builds the card ("card mini"), sets --k (1 to 1.25) to scale the body up when
+   there's room, and drops the least important names when there isn't (ending with "…").
+   Sizes are at the image's real size, 1200×630: Discord shows it 400–520px wide. */
+@import url("/static/fonts/fonts.css");
 
-  --font: "Arial", system-ui, sans-serif;   /* Arial: stable text metrics when screenshotted */
-}
-
+/* ---- The card's box ---- */
 body { background: #0a0e16; }
-
 .card {
-  position: relative;
-  width: var(--w);
-  height: var(--h);
-  padding: var(--pad);
+  position: relative; width: 1200px; height: 630px; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+
+/* ---- Palette and card ---- */
+.card.mini {
+  --bg: #2b2d31;       /* Discord's embed grey */
+  --ink: #e3e5e8;
+  --text2: #b5bac2;
+  padding: 30px 40px 18px;
   background: var(--bg);
-  color: var(--text);
-  font-family: var(--font);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  color: var(--ink);
+  font-family: "Source Sans 3", sans-serif;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.card.mini::before { display: none; }
+
+/* ---- Header: icon | character and version / name, facts / Entry ---- */
+.mini .header { display: flex; gap: 22px; align-items: center; flex: none; }
+.mini .icon {
+  flex: none; width: 152px; height: 152px; border-radius: 0;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+/* Every icon is 256px with the art 165px across (64.5%), centered, in transparent
+   padding: scaling by 1/0.645 = 155% puts the art's edge on the box's edge. */
+.mini .icon img { width: 155%; height: 155%; flex: none; object-fit: contain; }
+.mini .ident { flex: 1; min-width: 0; }
+.mini .line1 { display: flex; align-items: baseline; gap: 14px; overflow: hidden; }
+/* the version as large as the character (it matters as much), a step softer */
+.mini .character {
+  font-weight: 700; font-size: 54px; line-height: 1;
+  text-transform: none; letter-spacing: 0; color: var(--ink);
+}
+.mini .version { font-size: 54px; font-weight: 700; color: var(--text2); background: none; padding: 0; }
+.mini .line2, .mini .line3 {
+  display: flex; align-items: baseline; gap: 18px; font-size: 38px; line-height: 1.2;
+  white-space: nowrap; overflow: hidden;
+}
+.mini .line2 { margin-top: 2px; }
+.mini .name { font-weight: 600; color: var(--ink); margin: 0; font-size: inherit; line-height: 1.2; display: block; overflow: hidden; text-overflow: ellipsis; }
+.mini .facts, .mini .line3 { color: var(--text2); }
+.mini .line3 { display: block; text-overflow: ellipsis; }
+.mini .line3 .tag { margin-right: 10px; }
+
+/* ---- Elements: a colored dot and its name each, in a row under the header ---- */
+.mini .elem-row { margin-top: 22px; padding-left: 4px; }
+.mini .elem-row .elems { display: flex; gap: 34px; flex-wrap: wrap; row-gap: 8px; }
+.mini .elem-row .elem { font-size: 44px; font-weight: 400; white-space: nowrap; color: var(--ink); }
+.mini .elem-row .elem::before {
+  content: ""; display: inline-block; width: 30px; height: 30px; margin-right: 12px;
+  border-radius: 50%; background: var(--chip);
 }
 
-.card::before {              /* left accent stripe */
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--accent-bar);
-  background: var(--accent);
+/* ---- Body: each group one paragraph, its label run in ("Self", "Party") ---- */
+.mini .who-list {
+  margin-top: 18px; flex: 1 1 0; min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column; gap: 10px;
+  /* a word too long for the line (an unnamed status's internal ID) breaks anywhere */
+  overflow-wrap: anywhere;
 }
-
-.header { display: flex; gap: 36px; }
-
-.icon {
-  flex: none;
-  width: var(--icon);
-  height: var(--icon);
-  border-radius: var(--radius);
-  display: flex;               /* flex centers an oversized child symmetrically;
-                                  grid's auto row anchors it to the top instead */
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;            /* clip the scaled-up transparent margin */
+/* --k: card.js's scale-up (keep the factor if you change the sizes) */
+.mini .who { display: block; font-size: calc(41px * var(--k, 1)); line-height: 1.22; font-weight: 400; }
+.mini .who-label {
+  display: inline; margin-right: .3em; color: var(--text2); font-weight: 400;
+  font-size: calc(35px * var(--k, 1)); line-height: 1.43;
 }
-/* Source icons are only ~64% art + ~36% transparent padding, so scale ~1.5x to
-   fill the box with the visible art; the transparent overflow is clipped. */
-.icon img { width: 150%; height: 150%; object-fit: contain; }
-
-.meta { min-width: 0; }       /* min-width:0 lets line-clamp work inside flex */
-
-.title { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-
-.character {
-  color: var(--accent);
-  font-weight: 700;
-  font-size: 40px;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-}
-
-.version {
-  background: var(--panel);
-  color: var(--text);
-  font-weight: 700;
-  font-size: 28px;
-  padding: 4px 14px;
-  border-radius: 999px;
-}
-
-.name {                      /* de-emphasized subtitle */
-  color: var(--muted);
-  font-weight: 600;
-  font-size: 26px;
-  line-height: 1.2;
-  margin: 8px 0 14px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.chips { display: flex; flex-wrap: wrap; gap: var(--chip-gap); }
-
-.chip {
-  font-size: 26px;
-  font-weight: 700;
-  padding: 7px 16px;
-  border-radius: 999px;
-  background: var(--panel);
-  color: var(--text);
-  white-space: nowrap;
-}
-.chip.type { background: var(--accent); color: var(--bg); }
-
-hr {
-  border: 0;
-  height: 2px;
-  background: var(--divider);
-  margin: 22px 0 20px;
-}
-
-/* Colors come from theme.css; here the card clamps the description and flows the
-   bubbles inline to fit its fixed box. */
-.desc {
-  font-size: 32px;
-  line-height: 1.42;          /* room so wrapped bubble lines don't touch */
-  display: -webkit-box;
-  -webkit-line-clamp: 7;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.section {                    /* a bubbled sub-entry, flowing inline */
-  padding: 2px 7px;
-  margin-right: 5px;          /* a little space between sections (doesn't collapse) */
-  -webkit-box-decoration-break: clone;  /* round every wrapped line, not just the ends */
-  box-decoration-break: clone;
-}
-
-.footer {
-  margin-top: auto;          /* pin to the bottom regardless of content height */
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.footer .chips { flex: 1; }  /* element chips take the row; brand sits at the end */
-
-.brand {
-  flex: none;
-  color: var(--accent);
-  font-weight: 700;
-  font-size: 28px;
-}
+.mini .who-label::after { content: ":"; }
+.mini .who-items { display: inline; }
+.mini .item { display: inline; margin-right: 0; color: var(--ink); }
+.mini .sname { font-weight: 400; color: var(--ink); }
+.mini .item > .def { color: var(--text2); font-weight: 400; }
+.mini .item > .def.full { color: var(--ink); }
+/* A group reads as a list: "Self: A, B, C". The comma is gray, after every shown item
+   but the last (card.js marks the last shown one .sep-last as names are dropped). */
+.mini .item:not(.sep-last)::after { content: ", "; color: var(--text2); }
+/* names were dropped: an "…" after the last one shown (kept on its line) */
+.mini .item.ends-more::after { content: "\00a0…"; color: var(--text2); }

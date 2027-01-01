@@ -1,13 +1,9 @@
-/* Detail page (view.html). Responsive layout for the soul-break detail view.
-   The shared palette, reset, and bubble colors live in /static/theme.css (linked
-   first in view.html); this file owns the page layout and the bubble *layout*,
-   which intentionally diverges from the card (stacked blocks vs inline flow). */
-:root {
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
+@import url("/static/fonts/fonts.css");
+
+:root { --font: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif; }
 
 body {
-  background: #0c111b;
+  background: var(--page-bg);
   color: var(--text);
   font-family: var(--font);
   line-height: 1.5;
@@ -16,103 +12,45 @@ body {
 
 .sb-page { max-width: 820px; margin: 0 auto; }
 
-.sb-topbar {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 18px;
-}
+.sb-topbar { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
 .sb-topbar a { color: var(--muted); text-decoration: none; font-weight: 600; }
 .sb-topbar a:hover { color: var(--text); }
 
 .sb-missing {
-  background: #2a2030;
-  border: 1px solid #6b4a52;
-  color: #f0c0c8;
-  padding: 10px 14px;
-  border-radius: 8px;
-  margin-bottom: 16px;
-  font-size: .9rem;
+  background: #2a2030; border: 1px solid #6b4a52; color: #f0c0c8;
+  padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: .9rem;
 }
-
 .sb-empty { color: var(--muted); padding: 48px 0; text-align: center; }
 
-/* One soul break */
-.sb-detail {
-  position: relative;
-  background: var(--bg);
-  border: 1px solid var(--divider);
-  border-left: 5px solid var(--accent);   /* accent bar, like the card */
-  border-radius: 12px;
-  padding: 20px 22px;
-  margin-bottom: 20px;
-  overflow: hidden;
-}
+.sb-detail { background: var(--bg); border-radius: 8px; padding: 22px 24px; margin-bottom: 20px; }
 
-.sb-header { display: flex; gap: 18px; align-items: flex-start; }
-
-.sb-icon {
-  flex: none;
-  width: 88px;
-  height: 88px;
-  border-radius: 10px;
-  background: var(--panel);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-.sb-icon img { width: 150%; height: 150%; object-fit: contain; }  /* crop transparent padding, like the card */
-
+.sb-header { display: flex; gap: 18px; align-items: center; }
+.sb-icon { flex: none; width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sb-icon img { width: 155%; height: 155%; object-fit: contain; }  /* crop the icon's transparent padding */
 .sb-headtext { min-width: 0; }
 
-.sb-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.sb-character {
-  color: var(--accent);
-  font-weight: 700;
-  font-size: 1.5rem;
-  letter-spacing: .03em;
-  text-transform: uppercase;
-}
-.sb-version {
-  background: var(--panel);
-  color: var(--text);
-  font-weight: 700;
-  font-size: .85rem;
-  padding: 2px 10px;
-  border-radius: 999px;
-}
-.sb-name { color: var(--text); font-weight: 600; font-size: 1.1rem; margin-top: 4px; }
-.sb-name-jp { color: var(--muted); font-size: .85rem; margin-top: 2px; }
+.sb-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 1.6rem; font-weight: 700; line-height: 1.15; }
+.sb-character { color: var(--text); }
+.sb-version { color: var(--muted); }
+.sb-name { color: var(--text); font-weight: 600; font-size: 1.1rem; margin-top: 2px; }
+.sb-name-jp { color: var(--muted); font-size: .85rem; }
+.sb-facts { color: var(--muted); font-size: 1rem; }
 
-.sb-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.sb-chip {
-  font-size: .8rem;
-  font-weight: 700;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: var(--panel);
-  color: var(--text);
-  white-space: nowrap;
+.sb-elems { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px; font-size: 1.05rem; }
+.sb-elem::before {
+  content: ""; display: inline-block; width: .6em; height: .6em; margin-right: .35em;
+  border-radius: 50%; background: var(--chip);
 }
-.sb-chip.type { background: var(--accent); color: var(--bg); }
-.sb-chip.el { color: var(--bg); }                 /* background set per element in JS */
 
 .sb-body { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--divider); }
 
-/* Bubble colors come from theme.css. Unlike the card (inline, clamped), the page
-   has room to stack each section on its own line (block + fit-content so the
-   bubble hugs its content). */
-.desc { font-size: 1rem; line-height: 1.55; }
-.section {
-  display: block;
-  width: fit-content;
-  max-width: 100%;
-  padding: 3px 9px;
-  margin-bottom: 8px;
-}
+.desc { font-size: 1rem; line-height: 1.55; color: var(--def); }
+.section { display: block; margin-bottom: 12px; }
+.section:last-child { margin-bottom: 0; }
+.section .term { color: var(--text); font-weight: 600; }
+.desc .status { color: var(--text); }
 
 @media (max-width: 560px) {
-  .sb-header { flex-direction: column; }
-  .sb-character { font-size: 1.3rem; }
+  .sb-header { align-items: flex-start; }
+  .sb-title { font-size: 1.35rem; }
 }

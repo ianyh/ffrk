@@ -1,0 +1,6 @@
+/* Self-hosted OFL webfont (via Fontsource): Source Sans 3, for the card, the detail
+   page and search. Free to embed and serve. */
+@font-face { font-family: "Source Sans 3"; font-weight: 400; src: url(source-sans-3-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-weight: 500; src: url(source-sans-3-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-weight: 600; src: url(source-sans-3-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-weight: 700; src: url(source-sans-3-latin-700-normal.woff2) format("woff2"); }
