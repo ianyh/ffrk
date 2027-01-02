@@ -8,6 +8,7 @@ Usage:
     mitmdump -s ffrk_multi_processor.py
 """
 
+import importlib
 import json
 import csv
 import re
@@ -15,7 +16,12 @@ from collections import defaultdict
 from datetime import datetime
 from mitmproxy import http
 from pathlib import Path
-from typing import Dict
+from typing import Any, Dict, List
+
+import battle_capture
+
+# mitmproxy reloads this file when it changes, but not what it imports.
+importlib.reload(battle_capture)
 
 
 # Character name translation dictionary (Japanese to English)
@@ -355,6 +361,9 @@ class FFRKMultiProcessorAddon:
     def response(self, flow: http.HTTPFlow) -> None:
         """Intercept responses and process FFRK data"""
         
+        if self.capture_battle(flow):
+            return
+
         if not self.is_ffrk_api(flow):
             return
         
@@ -428,7 +437,7 @@ class FFRKMultiProcessorAddon:
             
             # Save raw JSON backup
             if response_data:
-                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
                 json_file = OUTPUT_DIR / f"raw_data_{timestamp}.json"
                 with open(json_file, "w", encoding="utf-8") as f:
                     json.dump(response_data, f, ensure_ascii=False, indent=2)
@@ -438,6 +447,32 @@ class FFRKMultiProcessorAddon:
         except Exception as e:
             print(f"Error processing FFRK data: {e}")
     
+    def capture_battle(self, flow: http.HTTPFlow) -> bool:
+        """Save a battle response's soul breaks. Battles are recognised by content, not URL."""
+        try:
+            content = flow.response.content or b""
+            if b'"soul_strikes"' not in content or b'"buddy"' not in content:
+                return False
+            data = json.loads(content)
+            if not battle_capture.is_battle(data):
+                return False
+
+            battles_dir = OUTPUT_DIR / "battles"
+            battles_dir.mkdir(exist_ok=True)
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+            (battles_dir / f"battle_{timestamp}.json").write_bytes(content)
+
+            print(f"\n⚔ Battle data from {flow.request.host}{flow.request.path.split('?')[0]}")
+            for status, entries in battle_capture.save_soul_breaks(data).items():
+                for entry in entries:
+                    print(f"  {status:8s}{battle_capture.describe(entry)}")
+            print(f"  {len(battle_capture.save_legend_materia(data))} new legend materia")
+            print(f"  → {battle_capture.CAPTURED_DIR}", flush=True)
+            return True
+        except Exception as e:
+            print(f"Error processing battle data: {e}")
+            return False
+
     def check_and_finalize_pending(self):
         """Check pending endpoints and finalize if timeout reached"""
         endpoints_to_finalize = []

@@ -20,3 +20,6 @@ static/flexsearch*
 
 # generated OG card images
 data/og/
+
+# capture emulator log
+proxy/emulator/.emulator.log

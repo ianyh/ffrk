@@ -10,7 +10,8 @@ keeping the last occurrence, matching the source spreadsheet's own precedence.
 import argparse
 import json
 import re
-from parsing import SheetData, ELEMENT_SPLIT, ZSB, ASB, AASB, SASB, CASB, DASB, SoulBreak
+from parsing import SheetData, ELEMENT_SPLIT, ZSB, ASB, AASB, SASB, CASB, DASB, TASB, MASB, SoulBreak
+from parsing.card_effects import load_cards, build_card_effects
 from pathlib import Path
 from typing import Dict
 
@@ -42,10 +43,13 @@ class Parser():
                 "effects": row["Effects"],
                 "verified": row["✓"] == "✓",
             }
-            try:
-                sb_rows_by_char_tier_version[(sb["character"], sb["tier"], sb["sb_version"])].append(sb)
-            except KeyError:
-                sb_rows_by_char_tier_version[(sb["character"], sb["tier"], sb["sb_version"])] = [sb]
+            # A soul break's rows share its character, tier and version. Shared soul breaks all read "-", Shared
+            # Shared: each is its own soul break, so its ID is the key.
+            if sb["character"] == "-":
+                key = ("-", sb["tier"], id)
+            else:
+                key = (sb["character"], sb["tier"], sb["sb_version"])
+            sb_rows_by_char_tier_version.setdefault(key, []).append(sb)
         
         sbs: Dict[str, SoulBreak] = {}
         for (_, tier, _), sb_rows in sb_rows_by_char_tier_version.items():
@@ -68,6 +72,10 @@ class Parser():
                 return CASB(self.sheet_data, sb_rows)
             case "DASB":
                 return DASB(self.sheet_data, sb_rows)
+            case "TASB":
+                return TASB(self.sheet_data, sb_rows)
+            case "MASB":
+                return MASB(self.sheet_data, sb_rows)
             case _:
                 return SoulBreak(self.sheet_data, sb_rows)
 
@@ -90,6 +98,11 @@ def main():
         default=base_path / "data" / "json" / "sb",
         help="Per-soul-break JSON dir, one <id>.json each (default: data/json/sb)",
     )
+    parser.add_argument(
+        "--cards", type=Path,
+        default=base_path / "data" / "raw" / "cards.json",
+        help="The ability parser's card data (just cards); used when present (default: data/raw/cards.json)",
+    )
     args = parser.parse_args()
 
     print(f"Loading soul break details from {args.input}...")
@@ -97,22 +110,41 @@ def main():
     sbs = parser.sb_details()
     print(f"  Loaded {len(sbs)} soul breaks")
 
+    cards = load_cards(args.cards)
+    items = []
+    for sb in sbs.values():
+        item = sb.encoded()
+        # A status that something else grants is only a link from what it triggers back
+        # to what leads to it: one compact map instead of a section each.
+        links = {s["name"]: s["source"] for s in item["card_sections"] if s["kind"] == "status" and s["source"]}
+        item["card_sections"] = [s for s in item["card_sections"] if not (s["kind"] == "status" and s["source"])]
+        if links:
+            item["card_links"] = links
+        effects = build_card_effects(item, cards.get(item["id"]))
+        if effects is not None:
+            item["card_effects"] = effects
+            # card_effects already carries what card_sections says, with the parser's bands
+            item.pop("card_sections", None)
+        items.append(item)
+    if cards:
+        print(f"  Card effects from the ability parser for {sum('card_effects' in i for i in items)} soul breaks")
+
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with open(args.output, "w", encoding="utf-8") as f:
-        json.dump({"items": [sb.encoded() for sb in sbs.values()]}, f, indent=2, ensure_ascii=False)
-    print(f"✓ Wrote {len(sbs)} items to {args.output}")
+        json.dump({"items": items}, f, indent=2, ensure_ascii=False)
+    print(f"✓ Wrote {len(items)} items to {args.output}")
 
     # Per-SB files (full item each) for the detail page to load individually,
     # named by the item's primary id. Prune stale ids so the committed dir
     # tracks the current set.
     args.sb_dir.mkdir(parents=True, exist_ok=True)
-    valid_ids = {sb.id for sb in sbs.values()}
+    valid_ids = {item["id"] for item in items}
     for stale in args.sb_dir.glob("*.json"):
         if stale.stem not in valid_ids:
             stale.unlink()
-    for sb in sbs.values():
-        (args.sb_dir / f"{sb.id}.json").write_text(
-            json.dumps(sb.encoded(), indent=2, ensure_ascii=False), encoding="utf-8"
+    for item in items:
+        (args.sb_dir / f"{item['id']}.json").write_text(
+            json.dumps(item, indent=2, ensure_ascii=False), encoding="utf-8"
         )
     print(f"✓ Wrote {len(sbs)} per-SB files to {args.sb_dir}")
 
