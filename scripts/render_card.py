@@ -5,20 +5,17 @@
 """
 Render Open Graph card PNGs for soul breaks with a headless browser.
 
-Screenshots card/card.html (styled by card/card.css) for each soul break into
-data/og/<id>.png — the files scripts/upload_og.sh syncs to R2.
+Screenshots card/card.html (card/card.js, styled by card/card.css) for each soul
+break into data/og/<id>.png — the files scripts/upload_og.sh syncs to R2.
 
-To *design* the card, don't use this script: run scripts/dev.sh and open
-  http://localhost:8000/card/card.html?id=22100026   (one card)
-  http://localhost:8000/card/gallery.html             (edge-case stress sheet)
-then edit card/card.css and refresh.
-
-One-time, install the browser binary (~90MB):
+Uses the installed Google Chrome. Without it, install Playwright's browser once (~90MB):
     uv run --with playwright playwright install chromium
 
 Render:
     uv run scripts/render_card.py --id 22100026 --show
+    uv run scripts/render_card.py --id 22100026,20460018
     uv run scripts/render_card.py --all
+    uv run scripts/render_card.py --all --force     # after a design change
 """
 import argparse
 import functools
@@ -56,7 +53,7 @@ def open_file(path):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     g = p.add_mutually_exclusive_group(required=True)
-    g.add_argument("--id", help="render a single soul break id")
+    g.add_argument("--id", help="render these soul break ids (comma-separated)")
     g.add_argument("--all", action="store_true", help="render every soul break")
     p.add_argument("--limit", type=int, help="with --all, render only the first N (for testing)")
     p.add_argument("--force", action="store_true", help="re-render cards that already exist")
@@ -70,14 +67,14 @@ def main():
     by_id = {it["id"]: it for it in items}
 
     if args.id:
-        if args.id not in by_id:
-            sys.exit(f"id {args.id} not found")
-        ids = [args.id]
+        ids = args.id.split(",")
+        if unknown := [i for i in ids if i not in by_id]:
+            sys.exit(f"not found: {', '.join(unknown)}")
     else:
         ids = [it["id"] for it in items][: args.limit] if args.limit else [it["id"] for it in items]
 
     args.out.mkdir(parents=True, exist_ok=True)
-    # A single explicit --id is an iteration command, so always re-render; the
+    # An explicit --id is an iteration command, so always re-render; the
     # skip-existing optimization only matters for the bulk --all run.
     force = args.force or bool(args.id)
     pending = ids if force else [i for i in ids if not (args.out / f"{i}.png").exists()]
@@ -86,7 +83,12 @@ def main():
         serve(BASE, args.port)
         done = failed = 0
         with sync_playwright() as pw:
-            browser = pw.chromium.launch()
+            # The installed Chrome when there is one (no download), else Playwright's
+            # own Chromium.
+            try:
+                browser = pw.chromium.launch(channel="chrome")
+            except Exception:
+                browser = pw.chromium.launch()
             page = browser.new_page(device_scale_factor=args.scale)
             for i, sb_id in enumerate(pending, 1):
                 try:
@@ -105,7 +107,7 @@ def main():
         print(f"✓ nothing to do ({len(ids)} already rendered) → {args.out}")
 
     if args.show and args.id:
-        open_file(args.out / f"{args.id}.png")
+        open_file(args.out / f"{ids[0]}.png")
 
 
 if __name__ == "__main__":
